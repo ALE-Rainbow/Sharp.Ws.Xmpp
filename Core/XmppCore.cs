@@ -4,7 +4,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
@@ -44,16 +43,6 @@ namespace Sharp.Xmpp.Core
         public event EventHandler<EventArgs> StreamManagementRequestAcknowledgement;
         public event EventHandler<ConnectionStatusEventArgs> ConnectionStatus;
 
-        // Xmpp stream:error - See Chapter "4.7.3.  Defined Conditions" in https://xmpp.org/rfcs/rfc3920.html
-        // FATAL or WARN:   Check is done on "reason" only
-        // FATAL_SPECIFIC:  Check is done on "reason" then "details" must contains the text specified
-        // if FATAL or FATAL_SPECIFIC, Need to close web socket, AutoReconnection service must be Stopped/Cancelled, Add log entry
-        // else if WARN, Need to close web socket, AutoReconnection service continues its job (i.e. try to reconnect), Add log entry
-        // else just Add log entry
-        private static readonly List<String> STREAM_ERROR_FATAL = ["see-other-host", "conflict", "unsupported-version"];
-        private static readonly List<(String, String)> STREAM_ERROR_FATAL_SPECIFIC = [("policy-violation", "has been kicked"), ("resource-constraint", "max sessions reached")];
-        private static readonly List<String> STREAM_ERROR_WARN = ["remote-connection-failed", "reset", "connection-timeout", "system-shutdown"];
-        //private static List<String> STREAM_ERROR_INFO = new List<string>() { "bad-format", "bad-namespace-prefix", "host-gone", "host-unknown", "improper-addressing", "internal-server-error", "invalid-from", "invalid-namespace", "invalid-xml", "not-authorized", "not-well-formed", "restricted-xml", "undefined-condition", "unsupported-encoding", "unsupported-feature", "unsupported-stanza-type" };
 
         /// <summary>
         /// The TCP connection to the XMPP server.
@@ -760,6 +749,18 @@ namespace Sharp.Xmpp.Core
                 RaiseConnectionStatus(false);
             }
         }
+
+        // Xmpp stream:error - See Chapter "4.7.3.  Defined Conditions" in https://xmpp.org/rfcs/rfc3920.html
+        // FATAL or WARN:   Check is done on "reason" only
+        // FATAL_SPECIFIC:  Check is done on "reason" then "details" must contains the text specified
+        // if FATAL or FATAL_SPECIFIC, Need to close web socket, AutoReconnection service must be Stopped/Cancelled, Add log entry
+        // else if WARN, Need to close web socket, AutoReconnection service continues its job (i.e. try to reconnect), Add log entry
+        // else just Add log entry
+        private static readonly List<String> STREAM_ERROR_FATAL = ["see-other-host", "conflict", "unsupported-version"];
+        private static readonly List<(String, String)> STREAM_ERROR_FATAL_SPECIFIC = [("policy-violation", "has been kicked"), ("resource-constraint", "max sessions reached")];
+        private static readonly List<String> STREAM_ERROR_WARN = ["remote-connection-failed", "reset", "connection-timeout", "system-shutdown"];
+        //private static List<String> STREAM_ERROR_INFO = new List<string>() { "bad-format", "bad-namespace-prefix", "host-gone", "host-unknown", "improper-addressing", "internal-server-error", "invalid-from", "invalid-namespace", "invalid-xml", "not-authorized", "not-well-formed", "restricted-xml", "undefined-condition", "unsupported-encoding", "unsupported-feature", "unsupported-stanza-type" };
+
 
         private static Boolean IsFatalStreamError(String reason, String details)
         {
@@ -1856,6 +1857,11 @@ namespace Sharp.Xmpp.Core
                         // And We need to cancel any resume info
                         Send("<close xmlns='urn:ietf:params:xml:ns:xmpp-framing'/>", false);
                         StreamManagementResumeId = "";
+                        
+                        // Added in v2.6.39+
+                        var status = new ConnectionStatusEventArgs(false, "fatal", "closed by the server");
+                        RaiseConnectionStatus(status);
+
                         break;
 
                     case "stream:error":
