@@ -1706,6 +1706,8 @@ namespace Sharp.Xmpp.Core
                 string response;
                 string attribute;
 
+                ConnectionStatusEventArgs status;
+
                 xmlDocument = new XmlDocument();
                 xmlDocument.LoadXml(message);
 
@@ -1736,7 +1738,7 @@ namespace Sharp.Xmpp.Core
                         }
                         else
                         {
-                            var status = new ConnectionStatusEventArgs(false, "fatal", "Authentication not completed");
+                            status = new ConnectionStatusEventArgs(false, "fatal", "Authentication not completed");
                             RaiseConnectionStatus(status);
                         }
                         break;
@@ -1745,7 +1747,7 @@ namespace Sharp.Xmpp.Core
                         log.LogWarning("Failure received");
                         if (elem.NamespaceURI == "urn:ietf:params:xml:ns:xmpp-sasl")
                         {
-                            var status = new ConnectionStatusEventArgs(false, "fatal", "Invalid username or password");
+                            status = new ConnectionStatusEventArgs(false, "fatal", "Invalid username or password");
                             RaiseConnectionStatus(status);
                         }
                         break;
@@ -1857,11 +1859,6 @@ namespace Sharp.Xmpp.Core
                         // And We need to cancel any resume info
                         Send("<close xmlns='urn:ietf:params:xml:ns:xmpp-framing'/>", false);
                         StreamManagementResumeId = "";
-                        
-                        // Added in v2.6.39+
-                        var status = new ConnectionStatusEventArgs(false, "fatal", "closed by the server");
-                        RaiseConnectionStatus(status);
-
                         break;
 
                     case "stream:error":
