@@ -7,9 +7,9 @@ namespace Sharp.Xmpp.Extensions
 {
     public enum ReceiptType
     {
-        ServerReceived,
-        ClientReceived,
-        ClientRead
+        ServerReceived, // Always used whatever the store mode: "store", "no-store" or "no-permanent-store"
+        ClientReceived, // TODO: check if used when "no-store" or "no-permanent-store"
+        ClientRead      // TODO: check if used when "no-store" or "no-permanent-store"
     }
 
     /// <summary>
@@ -72,7 +72,8 @@ namespace Sharp.Xmpp.Extensions
         /// on to the next handler.</returns>
         public bool Input(Message message)
         {
-            if ( (message.Type == MessageType.Chat)
+            if ( (message.Type == MessageType.Chat) 
+                || (message.Type == MessageType.Groupchat)
                 || (message.Type == MessageType.Headline) )
             {
                 XmlElement received;
@@ -80,6 +81,8 @@ namespace Sharp.Xmpp.Extensions
                 received= message.Data["received", "urn:xmpp:receipts"];
                 if (received != null)
                 {
+                    Jid from = message.From;
+                    Jid to = message.To;
                     string messageId = received.GetAttribute("id");
 
                     // Set Receipt Type according entity and event
@@ -104,10 +107,10 @@ namespace Sharp.Xmpp.Extensions
                     }
                     dateTime = DateTime.SpecifyKind(dateTime, DateTimeKind.Utc);
 
-                    if (message.Type == MessageType.Chat)
-                        MessageDeliveryReceived.Raise(this, new MessageDeliveryReceivedEventArgs(messageId, receiptType, dateTime));
+                    if (message.Type != MessageType.Headline)
+                        MessageDeliveryReceived.Raise(this, new MessageDeliveryReceivedEventArgs(from, to, messageId, receiptType, dateTime));
                     else
-                        AlertMessageDeliveryReceived.Raise(this, new MessageDeliveryReceivedEventArgs(messageId, receiptType, dateTime));
+                        AlertMessageDeliveryReceived.Raise(this, new MessageDeliveryReceivedEventArgs(from, to, messageId, receiptType, dateTime));
                     return true;
                 }
 
