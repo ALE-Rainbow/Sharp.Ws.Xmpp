@@ -309,12 +309,15 @@ namespace Sharp.Xmpp.Extensions
 
             subElement = Xml.Element("set", "http://jabber.org/protocol/rsm");
             if (max > 0) subElement.Child(Xml.Element("max").Text(max.ToString()));
-            if (before == null)
+            if (before is null && after is null)
                 subElement.Child(Xml.Element("before"));
             else
-                subElement.Child(Xml.Element("before").Text(before));
-            if (after != null)
-                subElement.Child(Xml.Element("after").Text(after));
+            {
+                if (before != null)
+                    subElement.Child(Xml.Element("before").Text(before));
+                if (after is not null)
+                    subElement.Child(Xml.Element("after").Text(after));
+            }
 
             rootElement.Child(subElement);
 
