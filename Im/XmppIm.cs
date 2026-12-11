@@ -602,7 +602,7 @@ namespace Sharp.Xmpp.Im
         /// <exception cref="XmppException">An XMPP error occurred while negotiating the
         /// XML stream with the server, or resource binding failed, or the initialization
         /// of an XMPP extension failed.</exception>
-        public Roster Connect(string resource = null)
+        public Roster Connect(string resource, TimeSpan keepAlive, TimeSpan dnsRefreshTimeOut, CancellationToken ct)
         {
             if (disposed)
                 throw new ObjectDisposedException(GetType().FullName);
@@ -624,11 +624,11 @@ namespace Sharp.Xmpp.Im
                 if (UseWebSocket)
                 {
                     core.ActionToPerform += Core_ActionToPerform;
-                    core.Connect(resource);
+                    core.Connect(resource, keepAlive, dnsRefreshTimeOut , ct);
                 }
                 else
                 {
-                    core.Connect(resource);
+                    core.Connect(resource, keepAlive, dnsRefreshTimeOut, ct);
 
                     // If no username has been providd, don't establish a session.
                     if (Username == null)
@@ -658,7 +658,7 @@ namespace Sharp.Xmpp.Im
         /// <param name="resource">The resource identifier to bind with. If this is null,
         /// a resource identifier will be assigned by the server.</param>
         /// <returns>True on success</returns>
-        public async Task<Boolean> ConnectAsync(string resource = null)
+        public async Task<Boolean> ConnectAsync(string resource, TimeSpan keepAlive, TimeSpan dnsRefreshTimeOut, CancellationToken ct)
         {
             if (disposed)
             {
@@ -689,7 +689,7 @@ namespace Sharp.Xmpp.Im
                 // Add events
                 core.ConnectionStatus += Core_ConnectionStatus;
                 core.ActionToPerform += Core_ActionToPerform;
-                return await core.ConnectAsync(resource);
+                return await core.ConnectAsync(resource, keepAlive, dnsRefreshTimeOut, ct);
             }
             catch { }
             return false;
@@ -801,11 +801,11 @@ namespace Sharp.Xmpp.Im
         /// <exception cref="XmppException">An XMPP error occurred while negotiating the
         /// XML stream with the server, or resource binding failed, or the initialization
         /// of an XMPP extension failed.</exception>
-        public void Autenticate(string username, string password)
+        public void Autenticate(string username, string password, TimeSpan keepAlive, TimeSpan dnsRefreshTimeOut, CancellationToken ct)
         {
             username.ThrowIfNull("username");
             password.ThrowIfNull("password");
-            core.Authenticate(username, password);
+            core.Authenticate(username, password, keepAlive, dnsRefreshTimeOut, ct);
             // Establish a session (Refer to RFC 3921, Section 3. Session Establishment).
             EstablishSession();
             // Retrieve user's roster as recommended (Refer to RFC 3921, Section 7.3).

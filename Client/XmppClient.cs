@@ -9,6 +9,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Security;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
 
@@ -1941,9 +1942,9 @@ namespace Sharp.Xmpp.Client
         /// <exception cref="XmppException">An XMPP error occurred while negotiating the
         /// XML stream with the server, or resource binding failed, or the initialization
         /// of an XMPP extension failed.</exception>
-        public void Connect(string resource = null)
+        public void Connect(string resource, TimeSpan? keepAlive = null, TimeSpan? dnsRefreshTimeOut = null, CancellationToken ct = default)
         {
-            im.Connect(resource);
+            im.Connect(resource, keepAlive ?? TimeSpan.FromMilliseconds(30_000), dnsRefreshTimeOut ?? TimeSpan.FromMilliseconds(60_000), ct);
         }
 
         /// <summary>
@@ -1952,11 +1953,11 @@ namespace Sharp.Xmpp.Client
         /// <param name="resource">The resource identifier to bind with. If this is null,
         /// a resource identifier will be assigned by the server.</param>
         /// <returns>True on success</returns>
-        public async Task<Boolean> ConnectAsync(string resource = null)
+        public async Task<Boolean> ConnectAsync(string resource, TimeSpan? keepAlive = null, TimeSpan? dnsRefreshTimeOut = null, CancellationToken ct = default)
         {
             try
             {
-                return await im.ConnectAsync(resource);
+                return await im.ConnectAsync(resource, keepAlive ?? TimeSpan.FromMilliseconds(30_000), dnsRefreshTimeOut ?? TimeSpan.FromMilliseconds(60_000), ct);
             }
             catch (Exception ex)
             {
@@ -1986,9 +1987,9 @@ namespace Sharp.Xmpp.Client
         /// <exception cref="XmppException">An XMPP error occurred while negotiating the
         /// XML stream with the server, or resource binding failed, or the initialization
         /// of an XMPP extension failed.</exception>
-        public void Authenticate(string username, string password)
+        public void Authenticate(string username, string password, TimeSpan? keepAlive = null, TimeSpan? dnsRefreshTimeOut = null, CancellationToken ct = default)
         {
-            im.Autenticate(username, password);
+            im.Autenticate(username, password, keepAlive ?? TimeSpan.FromMilliseconds(30_000), dnsRefreshTimeOut ?? TimeSpan.FromMilliseconds(60_000), ct);
         }
 
         /// <summary>

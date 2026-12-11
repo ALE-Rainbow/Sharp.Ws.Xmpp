@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
@@ -159,7 +160,7 @@ namespace Sharp.Xmpp.Core
         /// <summary>
         /// Creates and connects a new WebSocket client to a server
         /// </summary>
-        public async Task<Boolean> ConnectAsync(string clientId, string serverUrl, WebProxy webProxy, CancellationToken ct = default)
+        public async Task<Boolean> ConnectAsync(string clientId, string serverUrl, WebProxy webProxy, TimeSpan keepAlive, TimeSpan dnsRefreshTimeOut,  CancellationToken ct)
         {
             //string clientId = Guid.NewGuid().ToString();
             var client = new WebSocketClientManaged(clientId, serverUrl);
@@ -169,11 +170,49 @@ namespace Sharp.Xmpp.Core
                 try
                 {
                     // Configure WebSocket for better performance
-                    client.WebSocket.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
+
+#if NETSTANDARD2_0 || NETSTANDARD2_1
+
+                    ServicePointManager.DnsRefreshTimeout = (int)dnsRefreshTimeOut.TotalMilliseconds;
+                    
+                    client.WebSocket.Options.KeepAliveInterval = keepAlive;
                     client.WebSocket.Options.Proxy = webProxy;
 
-                    await client.WebSocket.ConnectAsync(new Uri(serverUrl), ct);
-                    
+                    if (ct == default)
+                    {
+                        // Set a handshake timeout so ConnectAsync doesn't hang forever
+                        using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                        await client.WebSocket.ConnectAsync(new Uri(serverUrl), connectCts.Token);
+                    }
+                    else
+                        await client.WebSocket.ConnectAsync(new Uri(serverUrl), ct);
+#else
+                    using var handler = new System.Net.Http.SocketsHttpHandler
+                    {
+                        // Forces a fresh DNS lookup after some delay
+                        PooledConnectionLifetime = dnsRefreshTimeOut,
+                        Proxy = webProxy
+                    };
+
+                    client.WebSocket.Options.KeepAliveTimeout = keepAlive;
+                    client.WebSocket.Options.KeepAliveInterval = keepAlive;
+
+                    client.WebSocket.Options.HttpVersion = HttpVersion.Version20;
+                    client.WebSocket.Options.HttpVersionPolicy = HttpVersionPolicy.RequestVersionOrLower; // In 2026-12-11, testing on .net server, HTTP/1.1 is used. This code permits to use HTTP/2 when available
+                    client.WebSocket.Options.CollectHttpResponseDetails = true;
+
+                    using var invoker = new HttpMessageInvoker(handler, disposeHandler: true);
+
+                    if (ct == default)
+                    {
+                        // Set a handshake timeout so ConnectAsync doesn't hang forever
+                        using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                        await client.WebSocket.ConnectAsync(new Uri(serverUrl), invoker, connectCts.Token);
+                    }
+                    else
+                        await client.WebSocket.ConnectAsync(new Uri(serverUrl), invoker, ct);
+#endif
+
                     ThreadPool.QueueUserWorkItem(_ => OnClientConnected?.Invoke(clientId));
 
                     // Start receiving messages in background (one task per connection for minimal latency)

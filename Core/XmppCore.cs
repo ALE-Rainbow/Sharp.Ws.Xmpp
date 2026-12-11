@@ -584,7 +584,7 @@ namespace Sharp.Xmpp.Core
         /// disposed.</exception>
         /// <remarks>If a username has been supplied, this method automatically performs
         /// authentication.</remarks>
-        public void Connect(string resource)
+        public void Connect(string resource, TimeSpan keepAlive, TimeSpan dnsRefreshTimeOut, CancellationToken ct)
         {
 #if NETSTANDARD2_0 || NETSTANDARD2_1
             if (disposed)
@@ -608,7 +608,7 @@ namespace Sharp.Xmpp.Core
                     webSocketClientManager.OnClientError += WebSocketClientManager_OnClientError;
                     webSocketClientManager.OnMessageReceived += WebSocketClientManager_OnMessageReceived;
 
-                    var _ = webSocketClientManager.ConnectAsync(webSocketClientManagedId, WebSocketUri, WebProxy);
+                    var _ = webSocketClientManager.ConnectAsync(webSocketClientManagedId, WebSocketUri, WebProxy, keepAlive, dnsRefreshTimeOut, ct);
                 }
                 else
                 {
@@ -654,7 +654,7 @@ namespace Sharp.Xmpp.Core
         /// <remarks>If a username has been supplied, this method automatically performs
         /// authentication.</remarks>
         /// <returns>True on success</returns>
-        public async Task<Boolean> ConnectAsync(string resource)
+        public async Task<Boolean> ConnectAsync(string resource, TimeSpan keepAlive, TimeSpan dnsRefreshTimeOut, CancellationToken ct)
         {
 #if NETSTANDARD2_0 || NETSTANDARD2_1
             if (disposed)
@@ -684,7 +684,7 @@ namespace Sharp.Xmpp.Core
                 webSocketClientManager.OnClientError += WebSocketClientManager_OnClientError;
                 webSocketClientManager.OnMessageReceived += WebSocketClientManager_OnMessageReceived;
 
-                return await webSocketClientManager.ConnectAsync(webSocketClientManagedId, WebSocketUri, WebProxy);
+                return await webSocketClientManager.ConnectAsync(webSocketClientManagedId, WebSocketUri, WebProxy, keepAlive, dnsRefreshTimeOut, ct);
             }
             catch
             {
@@ -838,7 +838,7 @@ namespace Sharp.Xmpp.Core
         /// server.</exception>
         /// <exception cref="ObjectDisposedException">The XmppCore object has been
         /// disposed.</exception>
-        public void Authenticate(string username, string password)
+        public void Authenticate(string username, string password, TimeSpan keepAlive, TimeSpan dnsRefreshTimeOut, CancellationToken ct)
         {
             AssertValid();
             username.ThrowIfNull("username");
@@ -851,7 +851,7 @@ namespace Sharp.Xmpp.Core
             Username = username;
             Password = password;
             Disconnect();
-            Connect(this.resource);
+            Connect(this.resource, keepAlive, dnsRefreshTimeOut, ct);
         }
 
         /// <summary>
